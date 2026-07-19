@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sourcelock-api
+  labels:
+    app: sourcelock
+    component: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sourcelock
+      component: api
+  template:
+    metadata:
+      labels:
+        app: sourcelock
+        component: api
+    spec:
+      containers:
+        - name: api
+          image: sourcelock:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SOURCELOCK_ES_URL
+              value: "http://elasticsearch:9200"
+            - name: SOURCELOCK_QDRANT_URL
+              value: "http://qdrant:6333"
+            - name: SOURCELOCK_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: sourcelock-secrets
+                  key: database-url
+            - name: SOURCELOCK_JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sourcelock-secrets
+                  key: jwt-secret
+            - name: SOURCELOCK_AUTH_ENABLED
+              value: "true"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10

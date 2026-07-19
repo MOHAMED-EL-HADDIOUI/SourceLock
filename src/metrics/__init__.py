@@ -1,0 +1,23 @@
+"""Prometheus metrics."""
+
+from src.metrics.collector import (
+    ACTIVE_REQUESTS,
+    EMBEDDING_DURATION,
+    GENERATION_LATENCY,
+    INGEST_DURATION,
+    REQUEST_COUNT,
+    REQUEST_LATENCY,
+    RERANK_LATENCY,
+    RETRIEVAL_LATENCY,
+)
+
+__all__ = [
+    "REQUEST_COUNT",
+    "REQUEST_LATENCY",
+    "INGEST_DURATION",
+    "EMBEDDING_DURATION",
+    "RETRIEVAL_LATENCY",
+    "RERANK_LATENCY",
+    "GENERATION_LATENCY",
+    "ACTIVE_REQUESTS",
+]

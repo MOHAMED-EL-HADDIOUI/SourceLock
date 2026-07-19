@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sourcelock-config
+data:
+  SOURCELOCK_AUTH_ENABLED: "true"
+  SOURCELOCK_RATE_LIMIT_SEARCH: "100"
+  SOURCELOCK_RATE_LIMIT_INGEST: "10"
+  SOURCELOCK_RATE_LIMIT_DELETE: "5"
+  SOURCELOCK_CORS_ORIGINS: "https://app.example.com"
+  SOURCELOCK_DEBUG: "false"
+  SOURCELOCK_HOST: "0.0.0.0"
+  SOURCELOCK_PORT: "8000"
