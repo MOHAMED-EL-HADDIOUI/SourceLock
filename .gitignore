@@ -14,3 +14,5 @@ data/
 bandit_report.json
 .mimocode/
 node_modules/
+.claude/
+coverage.json

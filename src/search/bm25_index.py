@@ -5,6 +5,7 @@ import logging
 from elasticsearch import AsyncElasticsearch
 
 from src.config import settings
+from src.resilience import retry_async
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,7 @@ async def get_client() -> AsyncElasticsearch:
     return _client
 
 
+@retry_async(max_attempts=3, base_delay=0.5, exceptions=(Exception,))
 async def ensure_index():
     client = await get_client()
     exists = await client.indices.exists(index=settings.es_index)

@@ -36,6 +36,14 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # CRITICAL: Validate JWT secret before starting
+    if settings.jwt_secret_key == "change-me-in-production-use-openssl-rand-hex-32":
+        raise RuntimeError(
+            "CRITICAL SECURITY ERROR: Default JWT secret detected. "
+            "Set SOURCELOCK_JWT_SECRET_KEY environment variable to a secure random value. "
+            "Generate one with: openssl rand -hex 32"
+        )
+
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
 
     # Initialize database
@@ -175,6 +183,24 @@ async def search_endpoint(
             for c in reranked
         ]
         answer, citations = await generate(query.query, chunk_objects)
+
+        # AI Quality Metrics
+        from src.evaluation.generation import citation_accuracy, faithfulness_score
+
+        citation_acc, invalid_cites = citation_accuracy(answer, reranked)
+        faith_score = faithfulness_score(answer, reranked)
+
+        if invalid_cites:
+            logger.warning(
+                "Invalid citations detected: %s (query: %s)",
+                invalid_cites, query.query[:50]
+            )
+
+        logger.info(
+            "AI Quality | citation_accuracy=%.2f faithfulness=%.2f invalid_count=%d",
+            citation_acc, faith_score, len(invalid_cites)
+        )
+
         elapsed = (time.monotonic() - start) * 1000
         REQUEST_LATENCY.labels(method="POST", endpoint="/search").observe(elapsed / 1000)
         REQUEST_COUNT.labels(method="POST", endpoint="/search", status="200").inc()
@@ -203,17 +229,44 @@ async def delete_document_endpoint(
 
 @app.get("/documents")
 async def list_documents(
+    page: int = Query(1, ge=1, description="Page number (1-indexed)"),
+    limit: int = Query(50, ge=1, le=500, description="Results per page"),
     user: TokenData = Depends(require_role(Role.ADMIN, Role.EDITOR, Role.READER)),
 ):
+    """List documents with pagination support."""
     client = await bm25_index.get_client()
+
+    # Use composite aggregation with pagination for scalability
+    offset = (page - 1) * limit
     resp = await client.search(
         index=settings.es_index,
         body={
             "size": 0,
-            "aggs": {"docs": {"terms": {"field": "doc_id", "size": 1000}}},
+            "aggs": {
+                "docs": {
+                    "composite": {
+                        "size": limit,
+                        "sources": [
+                            {"doc_id": {"terms": {"field": "doc_id"}}}
+                        ],
+                        **({"after": {"doc_id": f"skip_{offset}"}} if offset > 0 else {})
+                    },
+                    "aggs": {
+                        "chunk_count": {"value_count": {"field": "doc_id"}}
+                    }
+                }
+            }
         },
     )
-    return [
-        {"doc_id": b["key"], "chunk_count": b["doc_count"]}
-        for b in resp["aggregations"]["docs"]["buckets"]
-    ]
+
+    buckets = resp["aggregations"]["docs"]["buckets"]
+    return {
+        "documents": [
+            {"doc_id": b["key"]["doc_id"], "chunk_count": b["doc_count"]}
+            for b in buckets
+        ],
+        "page": page,
+        "limit": limit,
+        "count": len(buckets),
+        "has_more": len(buckets) == limit
+    }

@@ -1,6 +1,6 @@
 [project]
 name = "sourcelock"
-version = "0.3.0"
+version = "0.4.0"
 description = "Hybrid search over internal docs with reranking and citations"
 requires-python = ">=3.11"
 dependencies = [
@@ -21,6 +21,7 @@ dependencies = [
     "python-jose[cryptography]>=3.3.0",
     "passlib[bcrypt]>=1.7.4",
     "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
     "markdown>=3.5.0",
     "pypdf>=4.1.0",
     "prometheus-client>=0.20.0",

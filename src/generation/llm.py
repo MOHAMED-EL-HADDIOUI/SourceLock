@@ -82,6 +82,11 @@ async def generate_answer(query: str, chunks: list[Chunk]) -> tuple[str, list[Ci
     start = time.monotonic()
     user_prompt = _build_user_prompt(query, chunks)
 
+    answer = ""
+    input_tokens = 0
+    output_tokens = 0
+    model_used = ""
+
     if settings.llm_provider == "anthropic":
         import anthropic
 
@@ -93,6 +98,9 @@ async def generate_answer(query: str, chunks: list[Chunk]) -> tuple[str, list[Ci
             messages=[{"role": "user", "content": user_prompt}],
         )
         answer = response.content[0].text
+        input_tokens = response.usage.input_tokens
+        output_tokens = response.usage.output_tokens
+        model_used = settings.anthropic_model
     elif settings.llm_provider == "openai":
         import openai
 
@@ -106,10 +114,20 @@ async def generate_answer(query: str, chunks: list[Chunk]) -> tuple[str, list[Ci
             ],
         )
         answer = response.choices[0].message.content or ""
+        if response.usage:
+            input_tokens = response.usage.prompt_tokens
+            output_tokens = response.usage.completion_tokens
+        model_used = settings.openai_model
     else:
         raise ValueError(f"Unknown LLM provider: {settings.llm_provider}")
 
     citations = _extract_citations(answer, chunks)
     elapsed = (time.monotonic() - start) * 1000
-    logger.info("Generated answer with %d citations (%.0fms)", len(citations), elapsed)
+
+    total_tokens = input_tokens + output_tokens
+    logger.info(
+        "Generated answer with %d citations (%.0fms) | model=%s tokens=%d (in=%d out=%d)",
+        len(citations), elapsed, model_used, total_tokens, input_tokens, output_tokens
+    )
+
     return answer, citations
