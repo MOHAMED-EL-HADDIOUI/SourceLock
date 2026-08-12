@@ -1,6 +1,19 @@
-# SourceLock
+<p align="center">
+  <img src="assets/logo.svg" alt="SourceLock Logo" width="128" height="128">
+</p>
 
-Enterprise hybrid RAG search over internal documents with reranking and citations.
+<h1 align="center">SourceLock</h1>
+
+<p align="center">
+  Enterprise hybrid RAG search over internal documents with reranking and citations.
+</p>
+
+<p align="center">
+  <a href="https://github.com/MOHAMED-EL-HADDIOUI/SourceLock"><img src="https://img.shields.io/badge/GitHub-SourceLock-181717?logo=github&logoColor=white" alt="GitHub"></a>
+  <a href="https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/"><img src="https://img.shields.io/badge/LinkedIn-Mohamed%20El%20Haddioui-0A66C2?logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+</p>
+
+<br>
 
 ## Architecture
 
