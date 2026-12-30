@@ -16,3 +16,6 @@ bandit_report.json
 node_modules/
 .claude/
 coverage.json
+
+# Local Kubernetes Secret manifest
+/deploy/kubernetes/secrets.yaml
